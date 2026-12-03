@@ -61,6 +61,15 @@ v1.1.0 covers the core & extended scope defined in the project brief (status lif
 
 The project includes an automated test suite (xUnit + Moq + EF Core InMemory) covering the BugStatusService state machine, BugsController & TestCasesController actions, DbInitializer seeding, BugsApiController/TestCasesApiController/TestRunsApiController endpoints, and GlobalExceptionMiddleware handling — 84 tests in total.
 
+## Improvements for Later
+
+The following are intentionally out of scope for v1.1.0 and documented here for a future v2:
+
+- **ASP.NET Core Identity** — add login, registration & user accounts so the app is no longer single-user/open-access.
+- **Role-based permissions** — Admin, QA Tester & Staff roles with `[Authorize]` policies on bug/test-case management actions; replace free-text `AssignedTo`/`ExecutedBy` strings with real user FKs and an audit trail on status changes.
+- **Real notifications** — replace the logging-only `INotificationService` with SMTP/email delivery (and optionally Slack) for bug status transitions and failed test runs.
+- **API authentication** — secure `api/bugs`, `api/testcases` and `api/testruns` endpoints behind JWT/cookie auth instead of allowing anonymous access.
+
 ## Author
 
 Angelo Puza
