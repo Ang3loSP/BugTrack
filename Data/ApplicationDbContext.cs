@@ -13,6 +13,7 @@ namespace BugTrack.Data
         public DbSet<Bug> Bugs { get; set; }
         public DbSet<TestCase> TestCases { get; set; }
         public DbSet<TestRun> TestRuns { get; set; }
+        public DbSet<BugComment> BugComments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -35,6 +36,12 @@ namespace BugTrack.Data
                 .WithMany()
                 .HasForeignKey(b => b.LinkedTestRunId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<BugComment>()
+                .HasOne(bc => bc.Bug)
+                .WithMany(b => b.Comments)
+                .HasForeignKey(bc => bc.BugId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

@@ -19,7 +19,7 @@ Built as a portfolio project demonstrating practical understanding of software t
 - ASP.NET Core 8 MVC, C#
 - Entity Framework Core 8 (code-first, migrations)
 - SQL Server (LocalDB for development)
-- Razor Views, Bootstrap 5 with a custom "Midnight Indigo Liquid Glass" design system (CSS-variable theme, glass panels, custom fonts)
+- Razor Views, Bootstrap 5 with a custom "Warm Cream · Terracotta" design system (CSS-variable theme, light warm-cream chambers, warm brown ink, terracotta accent, glass panels, custom fonts)
 - jQuery / jQuery Validation (client-side form validation)
 
 ## Data Model
@@ -57,9 +57,9 @@ On first run, the database is seeded with a small set of sample test cases, bugs
 
 Current version: **1.1.0** — see the [CHANGELOG](CHANGELOG.md) for the full change history.
 
-v1.1.0 covers the core & extended scope defined in the project brief (status lifecycle, severity/priority split, test run history, bug-test run linking, dashboard & filtering), followed by a bug-hardening pass (delete guardrails, overposting & status-bypass fixes, transactional test runs) and a complete UI modernization with the Liquid Glass theme. Out of scope for this version: multi-user accounts & role-based permissions, automated test execution, a Kanban-style board UI & notification alerts. These are documented as potential v2 additions in the project brief, not implemented here.
+v1.1.0 covers the core & extended scope defined in the project brief (status lifecycle, severity/priority split, test run history, bug-test run linking, dashboard & filtering), followed by a bug-hardening pass (delete guardrails, overposting & status-bypass fixes, transactional test runs) and a complete UI modernization with the Warm Cream · Terracotta theme. Out of scope for this version: multi-user accounts & role-based permissions, automated test execution, a Kanban-style board UI & notification alerts. These are documented as potential v2 additions in the project brief, not implemented here.
 
-No automated unit tests are included in this version.
+The project includes an automated test suite (xUnit + Moq + EF Core InMemory) covering the BugStatusService state machine, BugsController & TestCasesController actions, DbInitializer seeding, BugsApiController/TestCasesApiController/TestRunsApiController endpoints, and GlobalExceptionMiddleware handling — 84 tests in total.
 
 ## Author
 

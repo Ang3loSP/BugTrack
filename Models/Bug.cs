@@ -41,5 +41,7 @@ namespace BugTrack.Models
         public virtual TestRun? LinkedTestRun { get; set; }
 
         public virtual ICollection<TestRun>? RelatedTestRuns { get; set; }
+
+        public virtual ICollection<BugComment>? Comments { get; set; }
     }
 }

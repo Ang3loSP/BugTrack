@@ -1,0 +1,209 @@
+@model Dictionary<BugStatus, List<Bug>>
+@using BugTrack.Models.Enums
+@inject BugTrack.Services.BugStatusService BugStatusService
+
+@{
+    ViewData["Title"] = "Kanban Board";
+    var statusOrder = new[]
+    {
+        BugStatus.New,
+        BugStatus.InProgress,
+        BugStatus.Fixed,
+        BugStatus.Retest,
+        BugStatus.Closed,
+        BugStatus.Reopened
+    };
+    var statusColors = new Dictionary<BugStatus, string>
+    {
+        [BugStatus.New] = "bg-primary",
+        [BugStatus.InProgress] = "bg-info",
+        [BugStatus.Fixed] = "bg-warning",
+        [BugStatus.Retest] = "bg-secondary",
+        [BugStatus.Closed] = "bg-success",
+        [BugStatus.Reopened] = "bg-danger"
+    };
+}
+
+<div class="page-head">
+    <div>
+        <div class="page-kicker">Kanban Board</div>
+        <h1 class="page-title">Defect Kanban</h1>
+        <p class="page-sub">Drag bugs between columns to change status.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Log New Bug
+        </a>
+    </div>
+</div>
+
+<div class="kanban-board">
+    @foreach (var status in statusOrder)
+    {
+        var bugs = Model.TryGetValue(status, out var sBugs) ? sBugs : new List<Bug>();
+        var transitions = ViewBag.AvailableTransitions as Dictionary<BugStatus, List<BugStatus>>;
+
+        <div class="kanban-column" data-status="@status">
+            <div class="kanban-column-header">
+                <span class="kanban-column-title">@BugStatusService.GetStatusDisplayName(status)</span>
+                <span class="kanban-column-count badge @statusColors[status]">@bugs.Count</span>
+            </div>
+            <div class="kanban-column-body" ondrop="drop(event)" ondragover="allowDrop(event)">
+                @foreach (var bug in bugs)
+                {
+                    <div class="kanban-card" draggable="true" ondragstart="drag(event)"
+                         data-bug-id="@bug.Id" data-status="@bug.Status">
+                        <div class="kanban-card-title">@bug.Title</div>
+                        @if (!string.IsNullOrEmpty(bug.AssignedTo))
+                        {
+                            <div class="kanban-card-meta"><small>@bug.AssignedTo</small></div>
+                        }
+                        <div class="kanban-card-meta"><small>#@bug.Id · @bug.CreatedDate.ToString("d")</small></div>
+                        <input type="hidden" value="@bug.Id" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("bugId", ev.target.closest('.kanban-card').dataset.bugId);
+            ev.dataTransfer.setData("oldStatus", ev.target.closest('.kanban-card').dataset.status);
+            ev.target.closest('.kanban-card').classList.add('dragging');
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const bugId = ev.dataTransfer.getData("bugId");
+            const oldStatus = ev.dataTransfer.getData("oldStatus");
+            const card = document.querySelector(`.kanban-card[data-bug-id="${bugId}"]`);
+            const column = ev.target.closest('.kanban-column');
+            const newStatus = column.dataset.status;
+
+            if (!card || !newStatus || oldStatus === newStatus) {
+                card?.classList.remove('dragging');
+                return;
+            }
+
+            fetch('@Url.Action("KanbanUpdateStatus")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: `id=${encodeURIComponent(bugId)}&newStatus=${encodeURIComponent(newStatus)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    card.dataset.status = newStatus;
+                    column.appendChild(card);
+                    card.classList.remove('dragging');
+                } else {
+                    alert(data.error || 'Failed to update status.');
+                    card.classList.remove('dragging');
+                }
+            })
+            .catch(() => {
+                alert('Failed to update status.');
+                card.classList.remove('dragging');
+            });
+        }
+    </script>
+}
+
+<style>
+    .kanban-board {
+        display: flex;
+        gap: 1rem;
+        overflow-x: auto;
+        padding-bottom: 1rem;
+    }
+
+    .kanban-column {
+        display: flex;
+        flex-direction: column;
+        min-width: 260px;
+        max-width: 300px;
+        background: var(--panel-bg, rgba(255,255,255,0.03));
+        border: 1px solid var(--panel-border, rgba(255,255,255,0.1));
+        border-radius: 0.75rem;
+        overflow: hidden;
+    }
+
+    .kanban-column-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        background: var(--panel-header, rgba(255,255,255,0.05));
+        border-bottom: 1px solid var(--panel-border, rgba(255,255,255,0.1));
+    }
+
+    .kanban-column-title {
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .kanban-column-body {
+        flex: 1;
+        padding: 0.75rem;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .kanban-card {
+        background: var(--card-bg, rgba(255,255,255,0.04));
+        border: 1px solid var(--card-border, rgba(255,255,255,0.08));
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+        cursor: grab;
+        transition: transform 0.1s, box-shadow 0.1s, border-color 0.1s;
+        font-size: 0.9rem;
+    }
+
+    .kanban-card.dragging {
+        opacity: 0.5;
+        border-color: var(--ink-mute, rgba(255,255,255,0.3));
+    }
+
+    .kanban-card:active {
+        cursor: grabbing;
+    }
+
+    .kanban-card-title {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .kanban-card-meta {
+        color: var(--ink-mute, rgba(255,255,255,0.5));
+        font-size: 0.75rem;
+        margin-bottom: 0.125rem;
+    }
+
+    @@media (max-width: 768px) {
+        .kanban-board {
+            flex-wrap: wrap;
+        }
+        .kanban-column {
+            min-width: 100%;
+            max-width: 100%;
+        }
+    }
+</style>

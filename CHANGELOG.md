@@ -7,8 +7,8 @@ All notable changes to this project are documented in this file.
 ## [1.1.0] - 2026-09-14
 
 ### Added
-- "Midnight Indigo Liquid Glass" UI theme — a full re-skin built on a CSS-variable design system:
-  - Glass panels, film-grain atmosphere and pointer-tracked specular highlights over a dark indigo canvas.
+- "Warm Cream · Terracotta" UI theme — a full re-skin built on a CSS-variable design system:
+  - Light warm-cream chambers, warm brown ink, terracotta accent (#B45129), glass panels with borders and film-grain atmosphere.
   - Custom typography: Instrument Serif (display), Space Grotesk (UI), IBM Plex Mono (IDs, dates, labels).
   - Re-styled Bootstrap primitives (buttons, badges, tables, alerts, forms, cards) plus motion with `prefers-reduced-motion` support.
 - Floating glass navigation dock with active-section state.

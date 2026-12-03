@@ -71,6 +71,37 @@ namespace BugTrack.Migrations
                     b.ToTable("Bugs");
                 });
 
+            modelBuilder.Entity("BugTrack.Models.BugComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BugId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BugId");
+
+                    b.ToTable("BugComments");
+                });
+
             modelBuilder.Entity("BugTrack.Models.TestCase", b =>
                 {
                     b.Property<int>("Id")
@@ -165,6 +196,17 @@ namespace BugTrack.Migrations
                     b.Navigation("LinkedTestRun");
                 });
 
+            modelBuilder.Entity("BugTrack.Models.BugComment", b =>
+                {
+                    b.HasOne("BugTrack.Models.Bug", "Bug")
+                        .WithMany("Comments")
+                        .HasForeignKey("BugId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bug");
+                });
+
             modelBuilder.Entity("BugTrack.Models.TestRun", b =>
                 {
                     b.HasOne("BugTrack.Models.Bug", "LinkedBug")
@@ -185,6 +227,8 @@ namespace BugTrack.Migrations
 
             modelBuilder.Entity("BugTrack.Models.Bug", b =>
                 {
+                    b.Navigation("Comments");
+
                     b.Navigation("RelatedTestRuns");
                 });
 

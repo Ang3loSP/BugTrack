@@ -1,64 +1,48 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using BugTrack.Data;
-using BugTrack.ViewModels;
+using BugTrack.Models;
 using BugTrack.Models.Enums;
+using BugTrack.Repositories;
+using BugTrack.ViewModels;
 
 namespace BugTrack.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IBugRepository _bugRepository;
+        private readonly ITestCaseRepository _testCaseRepository;
+        private readonly ITestRunRepository _testRunRepository;
 
-        public HomeController(ApplicationDbContext context)
+        public HomeController(
+            IBugRepository bugRepository,
+            ITestCaseRepository testCaseRepository,
+            ITestRunRepository testRunRepository)
         {
-            _context = context;
+            _bugRepository = bugRepository;
+            _testCaseRepository = testCaseRepository;
+            _testRunRepository = testRunRepository;
         }
 
         public async Task<IActionResult> Index()
         {
-            var totalBugs = await _context.Bugs.CountAsync();
-            var openBugs = await _context.Bugs.CountAsync(b => b.Status != BugStatus.Closed);
+            var totalBugs = await _bugRepository.CountAsync();
+            var openBugs = await _bugRepository.CountOpenAsync();
 
-            var bugsByPriority = await _context.Bugs
-                .GroupBy(b => b.Priority)
-                .Select(g => new { g.Key, Count = g.Count() })
-                .ToDictionaryAsync(g => g.Key, g => g.Count);
+            var bugsByPriority = await _bugRepository.GetCountsByPriorityAsync();
+            var bugsByStatus = await _bugRepository.GetCountsByStatusAsync();
 
-            var bugsByStatus = await _context.Bugs
-                .GroupBy(b => b.Status)
-                .Select(g => new { g.Key, Count = g.Count() })
-                .ToDictionaryAsync(g => g.Key, g => g.Count);
+            var totalTestCases = await _testCaseRepository.CountAsync();
+            var testCasesByPriority = await _testCaseRepository.GetCountsByPriorityAsync();
 
-            var totalTestCases = await _context.TestCases.CountAsync();
-
-            var testCasesByPriority = await _context.TestCases
-                .GroupBy(tc => tc.Priority)
-                .Select(g => new { g.Key, Count = g.Count() })
-                .ToDictionaryAsync(g => g.Key, g => g.Count);
-
-            var totalTestRuns = await _context.TestRuns.CountAsync();
-
-            var runsByResult = await _context.TestRuns
-                .GroupBy(tr => tr.Result)
-                .Select(g => new { g.Key, Count = g.Count() })
-                .ToDictionaryAsync(g => g.Key, g => g.Count);
+            var totalTestRuns = await _testRunRepository.CountAsync();
+            var runsByResult = await _testRunRepository.GetCountsByResultAsync();
 
             var passCount = runsByResult.GetValueOrDefault(TestResult.Pass);
             var failCount = runsByResult.GetValueOrDefault(TestResult.Fail);
             var executed = passCount + failCount;
             var passRate = executed > 0 ? (double)passCount / executed * 100 : 0;
 
-            var recentTestRuns = await _context.TestRuns
-                .Include(tr => tr.TestCase)
-                .OrderByDescending(tr => tr.ExecutedDate)
-                .Take(10)
-                .ToListAsync();
-
-            var recentBugs = await _context.Bugs
-                .OrderByDescending(b => b.CreatedDate)
-                .Take(10)
-                .ToListAsync();
+            var recentTestRuns = await _testRunRepository.GetRecentAsync(10);
+            var recentBugs = await _bugRepository.GetRecentAsync(10);
 
             var dashboard = new DashboardViewModel
             {

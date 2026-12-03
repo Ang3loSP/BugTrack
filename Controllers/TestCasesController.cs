@@ -1,50 +1,40 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using BugTrack.Data;
 using BugTrack.Models;
 using BugTrack.Models.Enums;
+using BugTrack.Repositories;
 using BugTrack.ViewModels;
 
 namespace BugTrack.Controllers
 {
     public class TestCasesController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ITestCaseRepository _testCaseRepository;
+        private readonly ITestRunRepository _testRunRepository;
 
-        public TestCasesController(ApplicationDbContext context)
+        public TestCasesController(ITestCaseRepository testCaseRepository, ITestRunRepository testRunRepository)
         {
-            _context = context;
+            _testCaseRepository = testCaseRepository;
+            _testRunRepository = testRunRepository;
         }
 
         public async Task<IActionResult> Index(
-            string? filterModule,
-            TestPriority? filterPriority,
-            string? searchTerm)
+            string? filterModule = null,
+            TestPriority? filterPriority = null,
+            string? searchTerm = null,
+            int page = 1,
+            int pageSize = 20,
+            string sortBy = "CreatedDate",
+            string sortDir = "desc")
         {
-            var query = _context.TestCases
-                .Include(tc => tc.TestRuns)
-                .AsQueryable();
+            if (page < 1) page = 1;
+            pageSize = Math.Clamp(pageSize, 1, 100);
 
-            if (!string.IsNullOrEmpty(filterModule))
-                query = query.Where(tc => tc.Module != null && tc.Module.Contains(filterModule));
+            var testCases = await _testCaseRepository.GetAllAsync(
+                filterModule, filterPriority, searchTerm, sortBy, sortDir, page, pageSize);
 
-            if (filterPriority.HasValue)
-                query = query.Where(tc => tc.Priority == filterPriority.Value);
+            var totalCount = await _testCaseRepository.CountAsync(filterModule, filterPriority, searchTerm);
 
-            if (!string.IsNullOrEmpty(searchTerm))
-            {
-                query = query.Where(tc => tc.Title.Contains(searchTerm) ||
-                                         tc.Steps.Contains(searchTerm) ||
-                                         tc.ExpectedResult.Contains(searchTerm));
-            }
-
-            var testCases = await query.OrderByDescending(tc => tc.CreatedDate).ToListAsync();
-
-            var modules = await _context.TestCases
-                .Where(tc => tc.Module != null)
-                .Select(tc => tc.Module!)
-                .Distinct()
-                .ToListAsync();
+            var modules = await _testCaseRepository.GetDistinctModulesAsync();
 
             var model = new TestCaseListViewModel
             {
@@ -52,6 +42,12 @@ namespace BugTrack.Controllers
                 FilterModule = filterModule,
                 FilterPriority = filterPriority,
                 SearchTerm = searchTerm,
+                CurrentPage = page,
+                PageSize = pageSize,
+                TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize),
+                TotalCount = totalCount,
+                SortBy = sortBy,
+                SortDir = sortDir,
                 Modules = modules,
                 Priorities = Enum.GetValues(typeof(TestPriority)).Cast<TestPriority>().ToList()
             };
@@ -64,10 +60,7 @@ namespace BugTrack.Controllers
             if (id == null)
                 return NotFound();
 
-            var testCase = await _context.TestCases
-                .Include(tc => tc.TestRuns)
-                .ThenInclude(tr => tr.LinkedBug)
-                .FirstOrDefaultAsync(tc => tc.Id == id);
+            var testCase = await _testCaseRepository.GetByIdAsync(id.Value);
 
             if (testCase == null)
                 return NotFound();
@@ -87,8 +80,9 @@ namespace BugTrack.Controllers
             if (ModelState.IsValid)
             {
                 testCase.CreatedDate = DateTime.UtcNow;
-                _context.Add(testCase);
-                await _context.SaveChangesAsync();
+
+                await _testCaseRepository.AddAsync(testCase);
+                await _testCaseRepository.SaveChangesAsync();
 
                 TempData["Success"] = "Test case created successfully!";
                 return RedirectToAction(nameof(Details), new { id = testCase.Id });
@@ -101,7 +95,7 @@ namespace BugTrack.Controllers
             if (id == null)
                 return NotFound();
 
-            var testCase = await _context.TestCases.FindAsync(id);
+            var testCase = await _testCaseRepository.GetByIdAsync(id.Value);
             if (testCase == null)
                 return NotFound();
 
@@ -117,28 +111,18 @@ namespace BugTrack.Controllers
 
             if (ModelState.IsValid)
             {
-                try
-                {
-                    var existing = await _context.TestCases.AsNoTracking().FirstOrDefaultAsync(tc => tc.Id == id);
-                    if (existing == null)
-                        return NotFound();
+                var existing = await _testCaseRepository.GetByIdAsync(id);
+                if (existing == null)
+                    return NotFound();
 
-                    testCase.CreatedDate = existing.CreatedDate;
-                    testCase.UpdatedDate = DateTime.UtcNow;
+                testCase.CreatedDate = existing.CreatedDate;
+                testCase.UpdatedDate = DateTime.UtcNow;
 
-                    _context.Update(testCase);
-                    await _context.SaveChangesAsync();
+                await _testCaseRepository.UpdateAsync(testCase);
+                await _testCaseRepository.SaveChangesAsync();
 
-                    TempData["Success"] = "Test case updated successfully!";
-                    return RedirectToAction(nameof(Details), new { id = testCase.Id });
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!TestCaseExists(testCase.Id))
-                        return NotFound();
-                    else
-                        throw;
-                }
+                TempData["Success"] = "Test case updated successfully!";
+                return RedirectToAction(nameof(Details), new { id = testCase.Id });
             }
             return View(testCase);
         }
@@ -148,14 +132,14 @@ namespace BugTrack.Controllers
             if (id == null)
                 return NotFound();
 
-            var testCase = await _context.TestCases
-                .Include(tc => tc.TestRuns)
-                .FirstOrDefaultAsync(tc => tc.Id == id);
+            var testCase = await _testCaseRepository.GetByIdAsync(id.Value);
 
             if (testCase == null)
                 return NotFound();
 
-            ViewBag.TestRunCount = testCase.TestRuns.Count;
+            var testRunCount = await _testCaseRepository.TestRunCountAsync(id.Value);
+
+            ViewBag.TestRunCount = testRunCount;
 
             return View(testCase);
         }
@@ -164,10 +148,10 @@ namespace BugTrack.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var testCase = await _context.TestCases.FindAsync(id);
+            var testCase = await _testCaseRepository.GetByIdAsync(id);
             if (testCase != null)
             {
-                var runCount = await _context.TestRuns.CountAsync(tr => tr.TestCaseId == id);
+                var runCount = await _testCaseRepository.TestRunCountAsync(id);
                 if (runCount > 0)
                 {
                     TempData["Error"] = "This test case has execution history and cannot be deleted.";
@@ -176,12 +160,12 @@ namespace BugTrack.Controllers
 
                 try
                 {
-                    _context.TestCases.Remove(testCase);
-                    await _context.SaveChangesAsync();
+                    await _testCaseRepository.DeleteAsync(testCase);
+                    await _testCaseRepository.SaveChangesAsync();
 
                     TempData["Success"] = "Test case deleted successfully!";
                 }
-                catch (DbUpdateException)
+                catch
                 {
                     TempData["Error"] = "This test case is referenced by other records and could not be deleted.";
                     return RedirectToAction(nameof(Index));
@@ -189,11 +173,6 @@ namespace BugTrack.Controllers
             }
 
             return RedirectToAction(nameof(Index));
-        }
-
-        private bool TestCaseExists(int id)
-        {
-            return _context.TestCases.Any(e => e.Id == id);
         }
     }
 }

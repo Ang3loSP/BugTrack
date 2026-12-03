@@ -9,7 +9,11 @@ namespace BugTrack.Data
         public static void Initialize(ApplicationDbContext context)
         {
             context.Database.Migrate();
+            Seed(context);
+        }
 
+        public static void Seed(ApplicationDbContext context)
+        {
             if (context.TestCases.Any())
             {
                 return;

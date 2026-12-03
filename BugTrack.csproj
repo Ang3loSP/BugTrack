@@ -20,4 +20,9 @@
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="8.0.23" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <!-- Exclude the test project so the main app doesn't try to compile test code. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);BugTrack.Tests\**</DefaultItemExcludes>
+  </PropertyGroup>
+
 </Project>
