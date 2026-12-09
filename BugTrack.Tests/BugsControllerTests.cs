@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using System.Threading;
 using System.Text.Json;
@@ -31,7 +32,8 @@ public class BugsControllerTests
         var commentRepository = new BugCommentRepository(context);
         var statusService = new BugStatusService();
         var notificationService = new Mock<INotificationService>();
-        var controller = new BugsController(bugRepository, commentRepository, statusService, notificationService.Object);
+        var logger = new Mock<ILogger<BugsController>>();
+        var controller = new BugsController(bugRepository, commentRepository, statusService, notificationService.Object, logger.Object);
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext()

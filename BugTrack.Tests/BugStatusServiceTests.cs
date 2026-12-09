@@ -15,9 +15,9 @@ public class BugStatusServiceTests
     }
 
     [Fact]
-    public void CanTransition_NewToClosed_ReturnsTrue()
+    public void CanTransition_NewToClosed_ReturnsFalse()
     {
-        Assert.True(_service.CanTransition(BugStatus.New, BugStatus.Closed));
+        Assert.False(_service.CanTransition(BugStatus.New, BugStatus.Closed));
     }
 
     [Fact]
@@ -27,9 +27,9 @@ public class BugStatusServiceTests
     }
 
     [Fact]
-    public void CanTransition_InProgressToClosed_ReturnsTrue()
+    public void CanTransition_InProgressToClosed_ReturnsFalse()
     {
-        Assert.True(_service.CanTransition(BugStatus.InProgress, BugStatus.Closed));
+        Assert.False(_service.CanTransition(BugStatus.InProgress, BugStatus.Closed));
     }
 
     [Fact]
@@ -39,9 +39,9 @@ public class BugStatusServiceTests
     }
 
     [Fact]
-    public void CanTransition_FixedToClosed_ReturnsTrue()
+    public void CanTransition_FixedToClosed_ReturnsFalse()
     {
-        Assert.True(_service.CanTransition(BugStatus.Fixed, BugStatus.Closed));
+        Assert.False(_service.CanTransition(BugStatus.Fixed, BugStatus.Closed));
     }
 
     [Fact]
@@ -160,12 +160,11 @@ public class BugStatusServiceTests
     }
 
     [Fact]
-    public void GetAvailableTransitions_New_ReturnsInProgressAndClosed()
+    public void GetAvailableTransitions_New_ReturnsInProgressOnly()
     {
         var available = _service.GetAvailableTransitions(BugStatus.New);
-        Assert.Equal(2, available.Count);
+        Assert.Single(available);
         Assert.Contains(BugStatus.InProgress, available);
-        Assert.Contains(BugStatus.Closed, available);
     }
 
     [Fact]

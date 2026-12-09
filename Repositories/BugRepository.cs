@@ -114,6 +114,17 @@ public class BugRepository : IBugRepository
             .GroupBy(b => b.Priority)
             .ToDictionaryAsync(g => g.Key, g => g.Count());
 
+    public async Task<Dictionary<BugStatus, List<Bug>>> GetAllGroupedByStatusAsync()
+    {
+        var bugs = await _context.Bugs
+            .OrderBy(b => b.Status)
+            .ThenByDescending(b => b.CreatedDate)
+            .ToListAsync();
+
+        return bugs.GroupBy(b => b.Status)
+            .ToDictionary(g => g.Key, g => g.ToList());
+    }
+
     public async Task<List<Bug>> GetRecentAsync(int count) =>
         await _context.Bugs
             .OrderByDescending(b => b.CreatedDate)

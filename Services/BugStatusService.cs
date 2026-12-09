@@ -6,9 +6,9 @@ namespace BugTrack.Services
     {
         private readonly Dictionary<BugStatus, List<BugStatus>> _allowedTransitions = new()
         {
-            { BugStatus.New, new List<BugStatus> { BugStatus.InProgress, BugStatus.Closed } },
-            { BugStatus.InProgress, new List<BugStatus> { BugStatus.Fixed, BugStatus.Closed } },
-            { BugStatus.Fixed, new List<BugStatus> { BugStatus.Retest, BugStatus.Closed } },
+            { BugStatus.New, new List<BugStatus> { BugStatus.InProgress } },
+            { BugStatus.InProgress, new List<BugStatus> { BugStatus.Fixed } },
+            { BugStatus.Fixed, new List<BugStatus> { BugStatus.Retest } },
             { BugStatus.Retest, new List<BugStatus> { BugStatus.Closed, BugStatus.Reopened } },
             { BugStatus.Closed, new List<BugStatus> { BugStatus.Reopened } },
             { BugStatus.Reopened, new List<BugStatus> { BugStatus.InProgress, BugStatus.Closed } }

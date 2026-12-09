@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Linq;
 using BugTrack.Models;
@@ -15,17 +17,20 @@ namespace BugTrack.Controllers
         private readonly IBugCommentRepository _commentRepository;
         private readonly BugStatusService _statusService;
         private readonly INotificationService _notificationService;
+        private readonly ILogger<BugsController> _logger;
 
         public BugsController(
             IBugRepository bugRepository,
             IBugCommentRepository commentRepository,
             BugStatusService statusService,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            ILogger<BugsController> logger)
         {
             _bugRepository = bugRepository;
             _commentRepository = commentRepository;
             _statusService = statusService;
             _notificationService = notificationService;
+            _logger = logger;
         }
 
         public async Task<IActionResult> Index(
@@ -71,15 +76,7 @@ namespace BugTrack.Controllers
 
         public async Task<IActionResult> Kanban()
         {
-            var bugs = await _bugRepository.GetAllAsync(
-                pageSize: int.MaxValue);
-
-            var kanban = Enum.GetValues(typeof(BugStatus))
-                .Cast<BugStatus>()
-                .ToDictionary(
-                    s => s,
-                    s => bugs.Where(b => b.Status == s).OrderByDescending(b => b.CreatedDate).ToList()
-                );
+            var kanban = await _bugRepository.GetAllGroupedByStatusAsync();
 
             ViewBag.AvailableTransitions = Enum.GetValues(typeof(BugStatus))
                 .Cast<BugStatus>()
@@ -303,8 +300,9 @@ namespace BugTrack.Controllers
 
                     TempData["Success"] = "Bug deleted successfully!";
                 }
-                catch
+                catch (DbUpdateException ex)
                 {
+                    _logger.LogError(ex, "Failed to delete bug {BugId} due to database constraint", id);
                     TempData["Error"] = "This bug is referenced by other records and could not be deleted.";
                     return RedirectToAction(nameof(Index));
                 }

@@ -37,6 +37,8 @@ public interface IBugRepository
 
     Task<Dictionary<BugPriority, int>> GetCountsByPriorityAsync();
 
+    Task<Dictionary<BugStatus, List<Bug>>> GetAllGroupedByStatusAsync();
+
     Task<List<Bug>> GetRecentAsync(int count);
 
     Task<int> SaveChangesAsync();

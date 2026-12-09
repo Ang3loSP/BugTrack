@@ -52,7 +52,7 @@
             <dd class="col-sm-9">@Model.CreatedDate.ToString("g")</dd>
         </dl>
 
-        <form asp-action="Delete">
+        <form asp-action="Delete" method="post">
             <input type="hidden" asp-for="Id" />
             @if ((int)ViewBag.LinkedRunCount == 0)
             {
